@@ -1,0 +1,89 @@
+# frozen_string_literal: true
+
+module LocaleKit
+  # Rack middleware that performs the URL-prefix locale handling.  The Roda
+  # plugin inserts it automatically; any Rack app can +use+ it directly.
+  #
+  # Per request:
+  #
+  # 1. Excluded path: run detection so +I18n.locale+ is still set (unless
+  #    Configuration#detect_on_excluded_paths is +false+), pass through.
+  # 2. Supported locale prefix (+/sv/...+): strip it from +PATH_INFO+, set
+  #    the locale, pass downstream.
+  # 3. Otherwise: detect.  HTML +GET+ requests get a 302 to
+  #    <tt>/{locale}{path}</tt> (query string and +SCRIPT_NAME+ preserved);
+  #    everything else passes through with the locale set in place.
+  #
+  # Sets <tt>env['locale_kit.locale']</tt> and +I18n.locale+ (when I18n is
+  # loaded) on every request it detects or extracts a locale for.
+  class Middleware
+    def initialize(app)
+      @app = app
+    end
+
+    def call(env)
+      path = env['PATH_INFO']
+      config = LocaleKit.configuration
+
+      if LocaleKit.excluded_path?(path, config)
+        if config.detect_on_excluded_paths
+          request = Rack::Request.new(env)
+          apply_locale(env, LocaleKit.detect(request, user: current_user(config, env)))
+        end
+        return @app.call(env)
+      end
+
+      locale, remaining = LocaleKit.split_locale_prefix(path, config)
+
+      if locale
+        env['PATH_INFO'] = remaining
+        apply_locale(env, locale)
+        @app.call(env)
+      else
+        detect_and_dispatch(env, config, path)
+      end
+    end
+
+    private
+
+    # No supported prefix: detect, then redirect HTML GETs to the
+    # localized path and pass everything else through with the locale
+    # applied in place.
+    def detect_and_dispatch(env, config, path)
+      request = Rack::Request.new(env)
+      detected = LocaleKit.detect(request, user: current_user(config, env))
+      apply_locale(env, detected)
+
+      if env['REQUEST_METHOD'] == 'GET' && wants_html?(env)
+        redirect_to_localized(env, detected, path)
+      else
+        @app.call(env)
+      end
+    end
+
+    def current_user(config, env)
+      config.current_user_resolver&.call(env)
+    end
+
+    # i18n is a hard dependency required by locale_kit.rb, so no guard.
+    def apply_locale(env, locale)
+      env['locale_kit.locale'] = locale
+      I18n.locale = locale
+    end
+
+    def wants_html?(env)
+      accept = env['HTTP_ACCEPT'].to_s
+      return true if accept.empty?
+
+      accept.include?('text/html') || accept.include?('*/*')
+    end
+
+    def redirect_to_localized(env, locale, path)
+      target = "#{env['SCRIPT_NAME']}/#{locale}#{path unless path == '/'}"
+      query_string = env['QUERY_STRING'].to_s
+      target += "?#{query_string}" unless query_string.empty?
+
+      [302, { 'location' => target, 'content-type' => 'text/html', 'content-length' => '0' }, []]
+    end
+  end
+end

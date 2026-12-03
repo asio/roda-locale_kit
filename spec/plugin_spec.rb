@@ -1,0 +1,141 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+RSpec.describe 'Roda :locale_kit plugin' do
+  let(:app) do
+    Class.new(Roda) do
+      plugin :locale_kit
+      path :users, '/users'
+      path(:user) { |id| "/users/#{id}" }
+
+      route do |r|
+        r.hash_branches
+
+        r.on 'users' do
+          r.is do
+            "users #{r.env['locale_kit.locale']} link=#{users_path}"
+          end
+          r.is Integer do |id|
+            "user/#{id} #{r.env['locale_kit.locale']} link=#{user_path(id)}"
+          end
+        end
+
+        r.is 'links' do
+          [link_to('Privacy', '/legal/privacy'),
+           link_to('Users', :users),
+           link_to('Ext', 'https://example.com')].join(' | ')
+        end
+
+        r.is do
+          "root #{r.env['locale_kit.locale']}"
+        end
+      end
+    end
+  end
+
+  before do
+    LocaleKit.configure do |c|
+      c.available_locales = %i[en sv]
+      c.default_locale    = :en
+    end
+  end
+
+  describe 'middleware integration' do
+    it 'strips /sv/ prefix and exposes locale to handlers' do
+      get '/sv/users'
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to start_with('users sv')
+    end
+
+    it 'redirects unprefixed HTML GET to default locale' do
+      get '/', {}, 'HTTP_ACCEPT' => 'text/html'
+      expect(last_response.status).to eq(302)
+      expect(last_response.headers['Location']).to eq('/en')
+    end
+  end
+
+  describe '#path override' do
+    it 'auto-localizes named paths' do
+      get '/sv/users'
+      expect(last_response.body).to eq('users sv link=/sv/users')
+    end
+
+    it 'auto-localizes paths with arguments' do
+      get '/sv/users/42'
+      expect(last_response.body).to eq('user/42 sv link=/sv/users/42')
+    end
+
+    it 'does not double-prefix already-localized paths' do
+      get '/en/users'
+      expect(last_response.body).to eq('users en link=/en/users')
+    end
+  end
+
+  describe '#link_to override' do
+    it 'locale-prefixes a String href' do
+      get '/sv/links'
+      expect(last_response.body).to include('<a href="/sv/legal/privacy">Privacy</a>')
+    end
+
+    it 'locale-prefixes a Symbol (named-route) href via the path plugin' do
+      get '/sv/links'
+      expect(last_response.body).to include('<a href="/sv/users">Users</a>')
+    end
+
+    it 'leaves absolute URLs untouched' do
+      get '/sv/links'
+      expect(last_response.body).to include('<a href="https://example.com">Ext</a>')
+    end
+  end
+
+  describe 'POST /locale/:locale switcher' do
+    it 'sets the cookie and redirects to localized return_to' do
+      post '/locale/sv', return_to: '/users'
+      expect(last_response.status).to eq(302)
+      expect(last_response.headers['Location']).to eq('/sv/users')
+      expect(last_response.headers['Set-Cookie']).to match(/\Alocale=sv;/)
+    end
+
+    it 'redirects to /:locale when return_to is /' do
+      post '/locale/sv', return_to: '/'
+      expect(last_response.headers['Location']).to eq('/sv')
+    end
+
+    it 'defaults return_to to / when omitted' do
+      post '/locale/en'
+      expect(last_response.headers['Location']).to eq('/en')
+    end
+
+    it '404s for unsupported locale' do
+      post '/locale/de', return_to: '/'
+      expect(last_response.status).to eq(404)
+    end
+
+    it 'strips an existing locale prefix from return_to before localizing' do
+      post '/locale/sv', return_to: '/en/users'
+      expect(last_response.headers['Location']).to eq('/sv/users')
+    end
+
+    it 'falls back to / when return_to is not a String' do
+      post '/locale/sv', 'return_to[]' => '/users'
+      expect(last_response.status).to eq(302)
+      expect(last_response.headers['Location']).to eq('/sv')
+    end
+
+    it 'falls back to / when return_to is not an app-relative path' do
+      post '/locale/sv', return_to: 'https://evil.example/phish'
+      expect(last_response.status).to eq(302)
+      expect(last_response.headers['Location']).to eq('/sv')
+    end
+  end
+
+  describe 'middleware idempotency' do
+    it 'does not re-register middleware when plugin is loaded again' do
+      mw_before = app.instance_variable_get(:@middleware).dup
+      app.plugin :locale_kit
+      mw_after = app.instance_variable_get(:@middleware)
+      expect(mw_after.size).to eq(mw_before.size)
+    end
+  end
+end
