@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'uri'
+
 module LocaleKit
   # Instance methods for the routing/view scope.  The Roda plugin mixes
   # this in automatically; non-Roda apps can include it wherever +request+
@@ -33,6 +35,17 @@ module LocaleKit
       return str if LocaleKit.excluded_path?(str, config)
 
       LocaleKit.localize_path(locale, str, config)
+    end
+
+    # Returns an absolute URL with its path portion locale-prefixed via
+    # localized_url; everything else (scheme, host, port, query,
+    # fragment) is kept.  Unparseable input passes through unchanged.
+    def localized_absolute_url(url, locale: current_locale)
+      uri = URI.parse(url)
+      uri.path = localized_url(uri.path, locale: locale)
+      uri.to_s
+    rescue URI::InvalidURIError
+      url
     end
 
     # Persists +locale+ in the preference cookie (SameSite=Lax, readable by

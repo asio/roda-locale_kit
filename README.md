@@ -27,7 +27,7 @@ LocaleKit lets you serve a multilingual site under `/sv/`, `/en/`, `/de/` style 
 - URL prefix routing: `/sv/about`, `/en/about`. Routes stay locale-agnostic.
 - Detection cascade: user preference, cookie, Accept-Language header, IP geolocation, default.
 - Pluggable user resolver and geo resolver. No hard dependency on a specific auth library or geo backend.
-- Wraps Roda's `:path` plugin so generated path helpers (`*_path`) auto-localize, and `link_to` localizes String hrefs. The `url` helper inherits the prefix.
+- Wraps Roda's `:path` plugin so generated helpers auto-localize: `*_path`, the named `*_url` helpers (from `url:` / `url_only:`), the object forms `path(@obj)` / `url(@obj)`, and `link_to` String hrefs.
 - Mounts a `POST /locale/:locale` switcher route via `hash_branches`.
 - Country-to-language map covering EU and major markets, replaceable in config.
 - Works behind reverse proxies and mounted apps — redirects respect `SCRIPT_NAME`.

@@ -8,6 +8,9 @@ RSpec.describe 'Roda :locale_kit plugin' do
       plugin :locale_kit
       path :users, '/users'
       path(:user) { |id| "/users/#{id}" }
+      path :doc,  '/docs',  url: true
+      path :feed, '/feed',  url_only: true
+      path :legal, '/legal', url: :legal_link
 
       route do |r|
         r.hash_branches
@@ -19,6 +22,10 @@ RSpec.describe 'Roda :locale_kit plugin' do
           r.is Integer do |id|
             "user/#{id} #{r.env['locale_kit.locale']} link=#{user_path(id)}"
           end
+        end
+
+        r.is 'urls' do
+          "path=#{doc_path} url=#{doc_url} feed=#{feed_url} legal=#{legal_link}"
         end
 
         r.is 'links' do
@@ -69,6 +76,24 @@ RSpec.describe 'Roda :locale_kit plugin' do
     it 'does not double-prefix already-localized paths' do
       get '/en/users'
       expect(last_response.body).to eq('users en link=/en/users')
+    end
+  end
+
+  describe 'named *_url helpers' do
+    it 'localizes the url sibling of a url: true pair, not just the path' do
+      get '/sv/urls'
+      expect(last_response.body).to include('path=/sv/docs')
+      expect(last_response.body).to include('url=http://example.org/sv/docs')
+    end
+
+    it 'localizes a url_only: true helper' do
+      get '/sv/urls'
+      expect(last_response.body).to include('feed=http://example.org/sv/feed')
+    end
+
+    it 'localizes a custom-named url helper (url: :legal_link)' do
+      get '/sv/urls'
+      expect(last_response.body).to include('legal=http://example.org/sv/legal')
     end
   end
 

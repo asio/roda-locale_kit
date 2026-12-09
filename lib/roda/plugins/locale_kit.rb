@@ -56,24 +56,46 @@ class Roda
       end
 
       module ClassMethods
-        # Wraps named-route helpers from the +:path+ plugin (e.g.
-        # +users_path+) to return locale-prefixed paths.  Class-form
-        # registrations and +:url_only+ pass through; the object form is
-        # handled by InstanceMethods#path.
+        # Wraps named-route helpers from the +:path+ plugin to return
+        # locale-prefixed results: the path method (e.g. +users_path+)
+        # through Helpers#localized_url, and the url method (+users_url+
+        # from +url: true+ / +url_only: true+, or the custom +:url+ name)
+        # through Helpers#localized_absolute_url — Roda builds +*_url+ on
+        # the private +_*_path+, so wrapping the path method alone would
+        # leave absolute URLs unprefixed.  Class-form registrations pass
+        # through; the object form is handled by InstanceMethods#path.
         def path(name, path = nil, opts = OPTS, &)
           result = super
           return result if name.is_a?(Class)
-          return result if opts.is_a?(Hash) && opts[:url_only]
 
-          meth = (opts.is_a?(Hash) && opts[:name]) || "#{name}_path"
-          return result unless method_defined?(meth)
+          opts = path if path.is_a?(Hash) # the path(name, opts_hash) form
+          opts = OPTS unless opts.is_a?(Hash)
+
+          wrap_localized(opts[:name] || "#{name}_path", :localized_url) unless opts[:url_only]
+          wrap_localized(url_method_name(name, opts), :localized_absolute_url)
+
+          result
+        end
+
+        private
+
+        # The url helper's name, mirroring how the :path plugin derives
+        # it, or nil when the registration defines no url method.
+        def url_method_name(name, opts)
+          url = opts[:url]
+          return unless url || opts[:url_only]
+
+          url.is_a?(String) || url.is_a?(Symbol) ? url : "#{name}_url"
+        end
+
+        def wrap_localized(meth, localizer)
+          return unless meth && method_defined?(meth)
 
           original = instance_method(meth)
           define_method(meth) do |*args, &blk|
             generated = original.bind_call(self, *args, &blk)
-            generated.is_a?(String) ? localized_url(generated) : generated
+            generated.is_a?(String) ? send(localizer, generated) : generated
           end
-          result
         end
       end
 
