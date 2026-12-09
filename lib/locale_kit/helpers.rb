@@ -26,15 +26,20 @@ module LocaleKit
 
     # Returns +path+ with the current (or given) locale prefix prepended,
     # replacing any existing supported-locale prefix.  External URLs
-    # (EXTERNAL_URL) and excluded paths pass through unchanged.
+    # (EXTERNAL_URL) and excluded paths pass through unchanged.  A path
+    # starting with the request's SCRIPT_NAME keeps it in front of the
+    # locale (+/app/users+ → +/app/sv/users+), matching the middleware's
+    # redirect shape — Roda's +add_script_name+ helpers generate such
+    # paths.
     def localized_url(path, locale: current_locale)
       str = path.to_s
       return str if str.match?(EXTERNAL_URL)
 
       config = LocaleKit.configuration
-      return str if LocaleKit.excluded_path?(str, config)
+      script, rest = split_script_name(str)
+      return str if LocaleKit.excluded_path?(rest, config)
 
-      LocaleKit.localize_path(locale, str, config)
+      "#{script}#{LocaleKit.localize_path(locale, rest, config)}"
     end
 
     # Returns an absolute URL with its path portion locale-prefixed via
@@ -72,6 +77,19 @@ module LocaleKit
     # hreflang tags and custom switchers.
     def path_with_locale(locale)
       LocaleKit.localize_path(locale, request.path_info)
+    end
+
+    private
+
+    # Splits +str+ into <tt>[script_name, app_relative_path]</tt> when it
+    # starts with the request's SCRIPT_NAME, or <tt>['', str]</tt>.
+    def split_script_name(str)
+      script = request.script_name.to_s
+      return ['', str] if script.empty?
+      return [script, '/'] if str == script
+      return ['', str] unless str.start_with?("#{script}/")
+
+      [script, str.byteslice(script.length..)]
     end
   end
 end

@@ -8,6 +8,10 @@ SemVer per [SemVer 2.0](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Generated links under a mounted app (`add_script_name`) put the locale
+  prefix before SCRIPT_NAME (`/sv/app/users`), a 404 under the mount;
+  `localized_url` now keeps SCRIPT_NAME in front (`/app/sv/users`),
+  matching the middleware's redirect shape.
 - Named `*_url` helpers (from `url:` / `url_only:`) now carry the locale
   prefix; Roda builds them on the private `_*_path`, so only the path
   siblings were localized. Custom `url:` method names covered too, and

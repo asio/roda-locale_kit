@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require 'rack/builder'
 
 RSpec.describe 'Roda :locale_kit plugin' do
   let(:app) do
@@ -152,6 +153,45 @@ RSpec.describe 'Roda :locale_kit plugin' do
       post '/locale/sv', return_to: 'https://evil.example/phish'
       expect(last_response.status).to eq(302)
       expect(last_response.headers['Location']).to eq('/sv')
+    end
+  end
+
+  describe 'mounted app with add_script_name' do
+    let(:roda_app) do
+      Class.new(Roda) do
+        opts[:add_script_name] = true
+        plugin :locale_kit
+        path :users, '/users'
+        path :doc, '/docs', url: true
+
+        route do |r|
+          r.hash_branches
+          r.is('users') { "link=#{users_path}" }
+          r.is('urls')  { "path=#{doc_path} url=#{doc_url}" }
+        end
+      end
+    end
+
+    let(:app) do
+      inner = roda_app
+      Rack::Builder.new { map('/app') { run inner } }.to_app
+    end
+
+    it 'keeps SCRIPT_NAME in front of the locale in generated paths' do
+      get '/app/sv/users'
+      expect(last_response.body).to eq('link=/app/sv/users')
+    end
+
+    it 'keeps SCRIPT_NAME in front of the locale in url helpers' do
+      get '/app/sv/urls'
+      expect(last_response.body)
+        .to eq('path=/app/sv/docs url=http://example.org/app/sv/docs')
+    end
+
+    it 'generates the same shape the middleware redirect produces' do
+      get '/app/users', {}, 'HTTP_ACCEPT' => 'text/html'
+      expect(last_response.status).to eq(302)
+      expect(last_response.headers['Location']).to eq('/app/en/users')
     end
   end
 
