@@ -61,8 +61,14 @@ module LocaleKit
       end
     end
 
+    # Resolver errors are logged at warn and treated as "anonymous",
+    # same resilience as the user/geo steps — locale detection must
+    # never take the request down.
     def current_user(config, env)
       config.current_user_resolver&.call(env)
+    rescue StandardError => e
+      config.logger&.warn("[locale_kit] current_user_resolver raised #{e.class}: #{e.message}")
+      nil
     end
 
     # i18n is a hard dependency required by locale_kit.rb, so no guard.

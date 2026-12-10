@@ -95,7 +95,7 @@ end
 | `excluded_paths` | Array of String / Regexp | see below | Bypass locale handling entirely. String entries are prefix matches; Regexp entries are matched against the full path. |
 | `detect_on_excluded_paths` | Boolean | `true` | Run the detection cascade on excluded paths so `I18n.locale` is set there too. Set to `false` to skip detection (and the resolver calls it makes) on static/API paths. |
 | `country_language_map` | Hash | `LocaleKit::COUNTRY_LANGUAGES` | ISO-3166-1 alpha-2 → language symbol. Used by the geo step. |
-| `current_user_resolver` | Proc (block) | `nil` | Receives Rack `env`, returns any object (or `nil`). |
+| `current_user_resolver` | Proc (block) | `nil` | Receives Rack `env`, returns any object (or `nil`). Errors are swallowed (anonymous). |
 | `user_locale_resolver` | Proc (block) | `nil` | Receives the object from `current_user_resolver`, returns a locale or `nil`. Errors are swallowed. |
 | `geo_resolver` | Proc (block) | `nil` | Receives the request IP, returns an ISO country code (string) or `nil`. Errors are swallowed. |
 
@@ -121,7 +121,7 @@ Non-HTML requests (JSON, etc.) are not redirected — the middleware sets the lo
 4. **IP geolocation**. If a geo resolver is configured, look up the country and map to a primary language via `country_language_map`.
 5. **Default**. The locale set in `default_locale`.
 
-A resolver block that raises is treated as "no result" — the step returns `nil` and the cascade moves on. This applies to `user_locale_resolver` and `geo_resolver` (cookie and Accept-Language don't run user code, so they don't need the safety net).
+A resolver block that raises is treated as "no result" — the error is logged at warn and the cascade moves on. This applies to all three user-code hooks: `current_user_resolver` (the user counts as anonymous), `user_locale_resolver`, and `geo_resolver`. Cookie and Accept-Language don't run user code, so they don't need the safety net.
 
 ## Routes stay clean
 

@@ -8,6 +8,10 @@ SemVer per [SemVer 2.0](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A raising `current_user_resolver` no longer 500s the request: the
+  error is logged at warn and the user treated as anonymous, same
+  resilience as the user-locale and geo resolvers.
+
 - Generated links under a mounted app (`add_script_name`) put the locale
   prefix before SCRIPT_NAME (`/sv/app/users`), a 404 under the mount;
   `localized_url` now keeps SCRIPT_NAME in front (`/app/sv/users`),

@@ -110,6 +110,32 @@ RSpec.describe LocaleKit::Middleware do
     end
   end
 
+  context 'when current_user_resolver raises' do
+    before do
+      LocaleKit.configure do |c|
+        c.current_user_resolver { |_env| raise 'session store down' }
+        c.user_locale_resolver  { |user| user&.locale }
+      end
+    end
+
+    it 'treats the user as anonymous and continues the cascade' do
+      status, headers, _b = call('/users', 'accept'          => 'text/html',
+                                           'accept-language' => 'sv')
+      expect(status).to eq(302)
+      expect(headers['location']).to eq('/sv/users')
+    end
+
+    it 'logs the resolver error at warn level' do
+      logger = instance_double(Logger, warn: nil)
+      LocaleKit.configure { |c| c.logger = logger }
+
+      call('/users', 'accept' => 'text/html')
+
+      expect(logger).to have_received(:warn)
+        .with(/current_user_resolver raised RuntimeError: session store down/)
+    end
+  end
+
   context 'when app is mounted under a SCRIPT_NAME' do
     it 'includes SCRIPT_NAME in the redirect Location' do
       env = Rack::MockRequest.env_for('/users')
