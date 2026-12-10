@@ -46,10 +46,12 @@ module LocaleKit
     end
 
     # Locale from the preference cookie.  The raw-header check avoids
-    # Rack's cookie parsing when the cookie can't be present.
+    # Rack's cookie parsing when the cookie can't be present; the name
+    # is matched at a boundary so e.g. +locale2+ does not trigger a
+    # parse for +locale+.
     def cookie(request, _user)
       header = request.env['HTTP_COOKIE']
-      return unless header&.include?(@config.cookie_name)
+      return unless header&.match?(/(?:\A|;\s*)#{Regexp.escape(@config.cookie_name)}=/)
 
       @config.canonical(request.cookies[@config.cookie_name])
     end

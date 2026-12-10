@@ -142,6 +142,26 @@ RSpec.describe LocaleKit::Middleware do
     end
   end
 
+  context 'with I18n.locale restoration' do
+    it 'restores the previous thread locale when the response body closes' do
+      I18n.locale = :en
+      _s, _h, body = call('/sv/users', 'accept' => 'text/html')
+
+      expect(I18n.locale).to eq(:sv)
+      body.close
+      expect(I18n.locale).to eq(:en)
+    end
+
+    it 'restores the previous thread locale when the downstream app raises' do
+      I18n.locale = :en
+      raising = described_class.new(->(_env) { raise 'boom' })
+      env = Rack::MockRequest.env_for('/sv/users')
+
+      expect { raising.call(env) }.to raise_error('boom')
+      expect(I18n.locale).to eq(:en)
+    end
+  end
+
   context 'when app is mounted under a SCRIPT_NAME' do
     it 'includes SCRIPT_NAME in the redirect Location' do
       env = Rack::MockRequest.env_for('/users')

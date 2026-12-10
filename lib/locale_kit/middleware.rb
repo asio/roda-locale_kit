@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'rack/body_proxy'
+
 module LocaleKit
   # Rack middleware that performs the URL-prefix locale handling.  The Roda
   # plugin inserts it automatically; any Rack app can +use+ it directly.
@@ -21,7 +23,21 @@ module LocaleKit
       @app = app
     end
 
+    # +I18n.locale+ is thread-local and app-server threads are pooled;
+    # the previous value is restored when the response body closes, so
+    # no later request on the thread sees this one's locale.
     def call(env)
+      previous = I18n.locale
+      status, headers, body = dispatch(env)
+      [status, headers, Rack::BodyProxy.new(body) { I18n.locale = previous }]
+    rescue StandardError
+      I18n.locale = previous
+      raise
+    end
+
+    private
+
+    def dispatch(env)
       path = env['PATH_INFO']
       config = LocaleKit.configuration
 
@@ -43,8 +59,6 @@ module LocaleKit
         detect_and_dispatch(env, config, path)
       end
     end
-
-    private
 
     # No supported prefix: detect, then redirect HTML GETs to the
     # localized path and pass everything else through with the locale

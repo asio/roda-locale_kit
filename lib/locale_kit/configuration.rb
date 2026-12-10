@@ -82,9 +82,13 @@ module LocaleKit
       end.freeze
     end
 
-    # Sets the default locale (string or symbol; coerced to symbol).
+    # Sets the default locale (string or symbol; coerced to symbol) and
+    # adds it to +I18n.available_locales+, a default outside
+    # available_locales would otherwise raise I18n::InvalidLocale on
+    # every request that falls through the cascade.
     def default_locale=(value)
       @default_locale = value.to_sym
+      I18n.available_locales |= [@default_locale]
     end
 
     # Sets the excluded paths, normalizing String entries once so

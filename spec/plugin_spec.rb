@@ -170,6 +170,16 @@ RSpec.describe 'Roda :locale_kit plugin' do
   end
 
   describe 'POST /locale/:locale switcher' do
+    it 'sets the cookie with the documented attributes' do
+      post '/locale/sv', return_to: '/'
+      cookie = last_response.headers['Set-Cookie']
+
+      expect(cookie).to match(/max-age=31536000/i)
+      expect(cookie).to match(/samesite=lax/i)
+      expect(cookie).to include('path=/')
+      expect(cookie).not_to match(/httponly/i) # client-side switchers read it
+    end
+
     it 'sets the cookie and redirects to localized return_to' do
       post '/locale/sv', return_to: '/users'
       expect(last_response.status).to eq(302)

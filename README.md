@@ -192,6 +192,8 @@ On every non-excluded request, the middleware sets two pieces of state:
 
 `PATH_INFO` is rewritten to remove the locale prefix before your routes see it.
 
+`I18n.locale` is thread-local and app-server threads are pooled, so the middleware restores the previous value once the response body closes — no later request on the thread inherits this one's locale.
+
 For requests that match `excluded_paths`, the locale is still detected and applied to `env['locale_kit.locale']` and `I18n.locale`, but `PATH_INFO` is left untouched and no redirect is issued. If nothing on those paths is locale-dependent, set `detect_on_excluded_paths = false` to skip detection there entirely — this avoids calling `current_user_resolver` (and potentially `geo_resolver`) on every asset request, and leaves `env['locale_kit.locale']` unset on those paths.
 
 ## Switching language

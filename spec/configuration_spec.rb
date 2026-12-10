@@ -60,6 +60,11 @@ RSpec.describe LocaleKit::Configuration do
                                                 ])
     end
 
+    it 'default_locale= adds the locale to I18n.available_locales' do
+      config.default_locale = :fi
+      expect(I18n.available_locales).to include(:fi)
+    end
+
     it 'default_locale= coerces to symbol' do
       config.default_locale = 'sv'
       expect(config.default_locale).to eq(:sv)

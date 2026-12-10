@@ -37,6 +37,20 @@ SemVer per [SemVer 2.0](https://semver.org/spec/v2.0.0.html).
   siblings were localized. Custom `url:` method names covered too, and
   the new `localized_absolute_url` helper is public.
 
+- The middleware restores the previous `I18n.locale` when the response
+  body closes, pooled app-server threads no longer carry one request's
+  locale into the next.
+
+- `default_locale=` adds the value to `I18n.available_locales`, so
+  `I18n.with_locale` on the default locale cannot raise
+  `InvalidLocale`.
+
+### Changed
+
+- The cookie detection step checks the raw Cookie header before asking
+  Rack to parse it, requests without the preference cookie skip the
+  parse.
+
 ## [1.0.0] - 2026-12-03
 
 ### Added
