@@ -4,7 +4,14 @@ All notable changes to roda-locale_kit. Format roughly follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 SemVer per [SemVer 2.0](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-10
+
+Breaking upgrade notes: the plugin now raises at load unless Roda's
+`:route_csrf` plugin is loaded first (opt out with
+`plugin :locale_kit, require_csrf: false`); named `*_url` helpers now
+carry the locale prefix, changing absolute URLs the app emits; and
+`detect_on_excluded_paths` defaults to `false`, so excluded paths no
+longer set `I18n.locale` unless the host opts back in.
 
 ### Security
 
