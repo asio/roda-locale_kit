@@ -24,8 +24,9 @@ module LocaleKit
     attr_reader :excluded_paths
 
     # Whether the middleware runs detection on excluded paths (default
-    # +true+).  Set +false+ to skip it — avoids resolver calls on every
-    # static asset when nothing rendered there is locale-dependent.
+    # +false+, the cascade calls the host's resolvers on every asset
+    # request).  Set +true+ when excluded paths render locale-dependent
+    # content.
     attr_accessor :detect_on_excluded_paths
 
     # Precompiled exclusions used by LocaleKit.excluded_path?: exact
@@ -49,7 +50,7 @@ module LocaleKit
       @default_locale           = :en
       @cookie_name              = 'locale'
       @cookie_max_age           = 365 * 24 * 60 * 60 # one year
-      @detect_on_excluded_paths = true
+      @detect_on_excluded_paths = false
       @geo_resolver             = nil
       @user_locale_resolver     = nil
       @current_user_resolver    = nil

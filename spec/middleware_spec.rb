@@ -67,24 +67,24 @@ RSpec.describe LocaleKit::Middleware do
   end
 
   context 'when path is excluded' do
-    it 'passes through without redirect or prefix stripping' do
-      status, _h, body = call('/assets/app.css', 'accept' => 'text/css')
-      expect(status).to eq(200)
-      expect(body.first).to eq('path=/assets/app.css;locale=en')
-    end
-
-    it 'skips detection entirely when detect_on_excluded_paths is false' do
+    it 'passes through without redirect, prefix stripping or detection' do
       calls = 0
-      LocaleKit.configure do |c|
-        c.detect_on_excluded_paths = false
-        c.current_user_resolver { |_env| calls += 1 }
-      end
+      LocaleKit.configure { |c| c.current_user_resolver { |_env| calls += 1 } }
 
       status, _h, body = call('/assets/app.css', 'accept' => 'text/css')
 
       expect(status).to eq(200)
       expect(body.first).to eq('path=/assets/app.css;locale=')
       expect(calls).to eq(0)
+    end
+
+    it 'runs detection when detect_on_excluded_paths is true' do
+      LocaleKit.configure { |c| c.detect_on_excluded_paths = true }
+
+      status, _h, body = call('/assets/app.css', 'accept' => 'text/css')
+
+      expect(status).to eq(200)
+      expect(body.first).to eq('path=/assets/app.css;locale=en')
     end
   end
 

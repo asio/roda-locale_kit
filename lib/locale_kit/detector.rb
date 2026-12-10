@@ -18,8 +18,9 @@ module LocaleKit
     DEFAULT_CHAIN = %i[user_preference cookie accept_language ip_geolocation].freeze
 
     def initialize(config, chain: DEFAULT_CHAIN)
-      @config = config
-      @chain = chain
+      @config       = config
+      @chain        = chain
+      @cookie_probe = "#{config.cookie_name}="
     end
 
     # Returns the first locale a chain step yields, or +default_locale+.
@@ -45,15 +46,29 @@ module LocaleKit
       nil
     end
 
-    # Locale from the preference cookie.  The raw-header check avoids
-    # Rack's cookie parsing when the cookie can't be present; the name
-    # is matched at a boundary so e.g. +locale2+ does not trigger a
-    # parse for +locale+.
+    # Locale from the preference cookie.  The raw-header probe avoids
+    # Rack's cookie parsing when the cookie can't be present.
     def cookie(request, _user)
       header = request.env['HTTP_COOKIE']
-      return unless header&.match?(/(?:\A|;\s*)#{Regexp.escape(@config.cookie_name)}=/)
+      return unless header && cookie_in_header?(header)
 
       @config.canonical(request.cookies[@config.cookie_name])
+    end
+
+    # Allocation-free search for the cookie name at a boundary (start,
+    # +;+ or space), so e.g. +locale2+ does not trigger a parse for
+    # +locale+.  A memoized regex costs 3x per call.
+    def cookie_in_header?(header)
+      idx = header.index(@cookie_probe)
+      while idx
+        return true if idx.zero?
+
+        prev = header.getbyte(idx - 1)
+        return true if [0x3B, 0x20].include?(prev) # ';' or ' '
+
+        idx = header.index(@cookie_probe, idx + 1)
+      end
+      false
     end
 
     # Highest-ranked supported tag from Accept-Language; a tag falls back

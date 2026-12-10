@@ -47,6 +47,13 @@ SemVer per [SemVer 2.0](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Breaking**: `detect_on_excluded_paths` now defaults to `false` —
+  excluded paths (assets, `/api`, ...) pass through without running
+  the detection cascade, which calls `current_user_resolver` (a
+  session lookup in most hosts) on every such request. Set it to
+  `true` to restore the old behavior where excluded paths need
+  `I18n.locale`.
+
 - The cookie detection step checks the raw Cookie header before asking
   Rack to parse it, requests without the preference cookie skip the
   parse.

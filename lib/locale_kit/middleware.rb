@@ -8,8 +8,9 @@ module LocaleKit
   #
   # Per request:
   #
-  # 1. Excluded path: run detection so +I18n.locale+ is still set (unless
-  #    Configuration#detect_on_excluded_paths is +false+), pass through.
+  # 1. Excluded path: pass through untouched; with
+  #    Configuration#detect_on_excluded_paths detection still runs so
+  #    +I18n.locale+ is set there too.
   # 2. Supported locale prefix (+/sv/...+): strip it from +PATH_INFO+, set
   #    the locale, pass downstream.
   # 3. Otherwise: detect.  HTML +GET+ requests get a 302 to

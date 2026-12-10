@@ -97,7 +97,7 @@ end
 | `cookie_name` | String | `'locale'` | Set the cookie name to something app-specific in production. |
 | `cookie_max_age` | Integer (seconds) | 1 year | Used when `set_user_locale` writes the cookie. |
 | `excluded_paths` | Array of String / Regexp | see below | Bypass locale handling entirely. String entries are prefix matches; Regexp entries are matched against the full path. |
-| `detect_on_excluded_paths` | Boolean | `true` | Run the detection cascade on excluded paths so `I18n.locale` is set there too. Set to `false` to skip detection (and the resolver calls it makes) on static/API paths. |
+| `detect_on_excluded_paths` | Boolean | `false` | Run the detection cascade on excluded paths so `I18n.locale` is set there too. Off by default, the cascade calls `current_user_resolver` on every asset/API request. |
 | `country_language_map` | Hash | `LocaleKit::COUNTRY_LANGUAGES` | ISO-3166-1 alpha-2 → language symbol. Used by the geo step. |
 | `current_user_resolver` | Proc (block) | `nil` | Receives Rack `env`, returns any object (or `nil`). Errors are swallowed (anonymous). |
 | `user_locale_resolver` | Proc (block) | `nil` | Receives the object from `current_user_resolver`, returns a locale or `nil`. Errors are swallowed. |
@@ -194,7 +194,7 @@ On every non-excluded request, the middleware sets two pieces of state:
 
 `I18n.locale` is thread-local and app-server threads are pooled, so the middleware restores the previous value once the response body closes — no later request on the thread inherits this one's locale.
 
-For requests that match `excluded_paths`, the locale is still detected and applied to `env['locale_kit.locale']` and `I18n.locale`, but `PATH_INFO` is left untouched and no redirect is issued. If nothing on those paths is locale-dependent, set `detect_on_excluded_paths = false` to skip detection there entirely — this avoids calling `current_user_resolver` (and potentially `geo_resolver`) on every asset request, and leaves `env['locale_kit.locale']` unset on those paths.
+Requests that match `excluded_paths` pass through untouched: no redirect, no prefix stripping, no detection, so `env['locale_kit.locale']` stays unset there. If excluded paths render locale-dependent content, set `detect_on_excluded_paths = true` to run the cascade there too — this calls `current_user_resolver` (and potentially `geo_resolver`) on every asset and API request, so leave it off unless something there reads `I18n.locale`.
 
 ## Switching language
 

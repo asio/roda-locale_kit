@@ -64,6 +64,18 @@ RSpec.describe LocaleKit::Detector do
     end
   end
 
+  describe 'cookie-name boundary' do
+    it 'finds the cookie mid-header' do
+      request = request_for('/', headers: { 'cookie' => 'session=abc123; locale=sv' })
+      expect(detect(request, chain: [:cookie])).to eq(:sv)
+    end
+
+    it 'ignores a cookie whose name merely contains the configured name' do
+      request = request_for('/', headers: { 'cookie' => 'user_locale=sv' })
+      expect(detect(request, chain: [:cookie])).to eq(:en)
+    end
+  end
+
   describe 'custom chain entries' do
     it 'accepts callables receiving (request, user, config)' do
       subdomain = lambda do |request, _user, cfg|

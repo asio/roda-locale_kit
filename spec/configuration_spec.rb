@@ -27,8 +27,8 @@ RSpec.describe LocaleKit::Configuration do
                                                '/favicon.ico', '/robots.txt', '/sitemap.xml')
     end
 
-    it 'detect_on_excluded_paths = true' do
-      expect(config.detect_on_excluded_paths).to be true
+    it 'detect_on_excluded_paths = false' do
+      expect(config.detect_on_excluded_paths).to be false
     end
 
     it 'country_language_map is the bundled mapping' do
