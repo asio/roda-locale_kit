@@ -45,6 +45,12 @@ RSpec.describe LocaleKit::Middleware do
       expect(headers['location']).to eq('/en/users')
     end
 
+    it 'marks the redirect uncacheable, its target varies per user' do
+      _s, headers, _b = call('/users', 'accept' => 'text/html')
+      expect(headers['cache-control']).to eq('no-store')
+      expect(headers['vary']).to eq('Accept-Language, Cookie')
+    end
+
     it 'preserves query string on redirect' do
       env = Rack::MockRequest.env_for('/users?page=2')
       env['HTTP_ACCEPT'] = 'text/html'

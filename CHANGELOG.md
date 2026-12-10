@@ -8,6 +8,10 @@ SemVer per [SemVer 2.0](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The locale-detection 302 now carries `Cache-Control: no-store` and
+  `Vary: Accept-Language, Cookie`, so a CDN caching redirects cannot
+  pin one visitor's locale for everyone behind it.
+
 - A raising `current_user_resolver` no longer 500s the request: the
   error is logged at warn and the user treated as anonymous, same
   resilience as the user-locale and geo resolvers.

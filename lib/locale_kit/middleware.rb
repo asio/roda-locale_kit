@@ -84,12 +84,22 @@ module LocaleKit
       accept.include?('text/html') || accept.include?('*/*')
     end
 
+    # The target depends on per-user state (cookie, Accept-Language,
+    # client IP), so the 302 must never be served from a shared cache —
+    # CDNs configured to cache redirects would pin one visitor's
+    # language for everyone behind the edge node.
     def redirect_to_localized(env, locale, path)
       target = "#{env['SCRIPT_NAME']}/#{locale}#{path unless path == '/'}"
       query_string = env['QUERY_STRING'].to_s
       target += "?#{query_string}" unless query_string.empty?
 
-      [302, { 'location' => target, 'content-type' => 'text/html', 'content-length' => '0' }, []]
+      [302,
+       { 'location'       => target,
+         'content-type'   => 'text/html',
+         'content-length' => '0',
+         'cache-control'  => 'no-store',
+         'vary'           => 'Accept-Language, Cookie' },
+       []]
     end
   end
 end

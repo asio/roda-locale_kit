@@ -113,6 +113,8 @@ Default `excluded_paths`: `/assets`, `/api`, `/favicon.ico`, `/robots.txt`, `/si
 
 Non-HTML requests (JSON, etc.) are not redirected — the middleware sets the locale in place and passes the request through with `PATH_INFO` intact.
 
+The 302 carries `Cache-Control: no-store` and `Vary: Accept-Language, Cookie`: its target depends on the visitor, so a CDN configured to cache redirects must never pin one user's locale for everyone.
+
 ## Detection order
 
 1. **User preference**. If a user is logged in and the resolver returns a supported locale, use it.
