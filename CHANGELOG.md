@@ -8,6 +8,11 @@ SemVer per [SemVer 2.0](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Mixed-case locales (`:"pt-BR"`) now match Accept-Language headers:
+  the new `Configuration#canonical` maps case-insensitive input back to
+  the configured symbol, and the detection steps, switcher and
+  `set_user_locale` use it instead of symbolizing their input.
+
 - The locale-detection 302 now carries `Cache-Control: no-store` and
   `Vary: Accept-Language, Cookie`, so a CDN caching redirects cannot
   pin one visitor's locale for everyone behind it.

@@ -69,8 +69,12 @@ module LocaleKit
       @available_locales = Array(value).map(&:to_sym).freeze
       I18n.available_locales |= @available_locales
       @available_locale_lookup = @available_locales.each_with_object({}) do |locale, lookup|
-        lookup[locale] = true
-        lookup[locale.to_s] = true
+        lookup[locale] = locale
+        lookup[locale.to_s] = locale
+        # Accept-Language tags are case-insensitive (and the detector
+        # downcases them); map the downcased spelling back to the
+        # canonical symbol so :"pt-BR" matches a pt-br header.
+        lookup[locale.to_s.downcase] = locale
       end.freeze
       @locale_path_prefixes = @available_locales.map do |locale|
         prefix = "/#{locale}"
@@ -125,6 +129,17 @@ module LocaleKit
       return false if locale.nil?
 
       @available_locale_lookup.key?(locale)
+    end
+
+    # The canonical configured locale Symbol for +value+ (symbol or
+    # string, case-insensitive for strings), or +nil+ when unsupported.
+    # The lookup counterpart of supports?: detection steps use it so a
+    # pt-br cookie or header maps back to a configured :"pt-BR" instead
+    # of becoming a wrong-case symbol.
+    def canonical(value)
+      return nil if value.nil?
+
+      @available_locale_lookup[value] || @available_locale_lookup[value.to_s.downcase]
     end
   end
 end

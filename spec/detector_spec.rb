@@ -21,6 +21,24 @@ RSpec.describe LocaleKit::Detector do
     described_class.new(config, chain: chain).detect(request, user: user)
   end
 
+  describe 'mixed-case locales (:"pt-BR")' do
+    before { config.available_locales = %i[en pt-BR] }
+
+    it 'matches the exact-case Accept-Language tag' do
+      request = request_for('/', headers: { 'accept-language' => 'pt-BR,en;q=0.5' })
+      expect(detect(request)).to eq(:'pt-BR')
+    end
+
+    it 'matches a downcased Accept-Language tag to the canonical symbol' do
+      request = request_for('/', headers: { 'accept-language' => 'pt-br' })
+      expect(detect(request)).to eq(:'pt-BR')
+    end
+
+    it 'canonicalizes a wrong-case cookie value' do
+      expect(detect(request_for('/', cookies: { 'locale' => 'pt-br' }))).to eq(:'pt-BR')
+    end
+  end
+
   describe 'cascade order' do
     it 'prefers user preference when resolvers configured' do
       config.user_locale_resolver { |u| u[:lang] }

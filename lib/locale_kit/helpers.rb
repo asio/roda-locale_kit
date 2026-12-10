@@ -57,8 +57,8 @@ module LocaleKit
     # client-side switchers) and sets +I18n.locale+ for the rest of the
     # request.  Unsupported values are silently ignored.
     def set_user_locale(locale) # rubocop:disable Naming/AccessorMethodName -- public API, a verb phrase with side effects, not an attribute writer
-      locale = locale.to_sym
-      return unless LocaleKit.configuration.supports?(locale)
+      locale = LocaleKit.configuration.canonical(locale)
+      return unless locale
 
       response.set_cookie(
         LocaleKit.configuration.cookie_name,

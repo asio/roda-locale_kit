@@ -39,8 +39,7 @@ module LocaleKit
     def user_preference(_request, user)
       return unless user && @config.user_locale_resolver
 
-      locale = @config.user_locale_resolver.call(user)
-      locale.to_sym if @config.supports?(locale)
+      @config.canonical(@config.user_locale_resolver.call(user))
     rescue StandardError => e
       @config.logger&.warn("[locale_kit] user_locale_resolver raised #{e.class}: #{e.message}")
       nil
@@ -52,8 +51,7 @@ module LocaleKit
       header = request.env['HTTP_COOKIE']
       return unless header&.include?(@config.cookie_name)
 
-      value = request.cookies[@config.cookie_name]
-      value.to_sym if @config.supports?(value)
+      @config.canonical(request.cookies[@config.cookie_name])
     end
 
     # Highest-ranked supported tag from Accept-Language; a tag falls back
@@ -63,10 +61,8 @@ module LocaleKit
       return if header.nil? || header.empty?
 
       ranked(header).each do |tag|
-        return tag.to_sym if @config.supports?(tag)
-
-        base = tag.split('-').first
-        return base.to_sym if @config.supports?(base)
+        locale = @config.canonical(tag) || @config.canonical(tag.split('-').first)
+        return locale if locale
       end
       nil
     end
@@ -80,8 +76,7 @@ module LocaleKit
       country = @config.geo_resolver.call(request.ip)
       return unless country
 
-      language = @config.country_language_map[country.to_s.upcase]
-      language.to_sym if @config.supports?(language)
+      @config.canonical(@config.country_language_map[country.to_s.upcase])
     rescue StandardError => e
       @config.logger&.warn("[locale_kit] geo_resolver raised #{e.class}: #{e.message}")
       nil

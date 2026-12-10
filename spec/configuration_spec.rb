@@ -111,4 +111,22 @@ RSpec.describe LocaleKit::Configuration do
       expect(config.supports?(['en'])).to be false
     end
   end
+
+  describe '#canonical' do
+    let(:config) do
+      described_class.new.tap { |c| c.available_locales = %i[en pt-BR] }
+    end
+
+    it 'returns the configured symbol for symbol, string and downcased input' do
+      expect(config.canonical(:'pt-BR')).to eq(:'pt-BR')
+      expect(config.canonical('pt-BR')).to eq(:'pt-BR')
+      expect(config.canonical('pt-br')).to eq(:'pt-BR')
+      expect(config.canonical(:'pt-br')).to eq(:'pt-BR')
+    end
+
+    it 'returns nil for unsupported values and nil' do
+      expect(config.canonical('de')).to be_nil
+      expect(config.canonical(nil)).to be_nil
+    end
+  end
 end

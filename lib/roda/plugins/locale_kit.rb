@@ -40,9 +40,9 @@ class Roda
             # Enforced only when :route_csrf is loaded; a forged POST
             # could otherwise pin a victim's locale.
             check_csrf! if respond_to?(:check_csrf!)
-            target_locale = target.to_sym
+            target_locale = ::LocaleKit.configuration.canonical(target)
 
-            if ::LocaleKit.configuration.supports?(target_locale)
+            if target_locale
               set_user_locale(target_locale)
               return_to = r.params['return_to']
               return_to = '/' unless return_to.is_a?(String) && return_to.start_with?('/')
