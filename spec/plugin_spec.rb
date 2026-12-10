@@ -6,7 +6,7 @@ require 'rack/builder'
 RSpec.describe 'Roda :locale_kit plugin' do
   let(:app) do
     Class.new(Roda) do
-      plugin :locale_kit
+      plugin :locale_kit, require_csrf: false
       path :users, '/users'
       path(:user) { |id| "/users/#{id}" }
       path :doc,  '/docs',  url: true
@@ -46,6 +46,60 @@ RSpec.describe 'Roda :locale_kit plugin' do
     LocaleKit.configure do |c|
       c.available_locales = %i[en sv]
       c.default_locale    = :en
+    end
+  end
+
+  describe 'CSRF requirement' do
+    it 'refuses to load without :route_csrf' do
+      expect do
+        Class.new(Roda) { plugin :locale_kit }
+      end.to raise_error(LocaleKit::ConfigurationError, /route_csrf/)
+    end
+
+    it 'loads when :route_csrf is present' do
+      expect do
+        Class.new(Roda) do
+          plugin :sessions, secret: 'a' * 64
+          plugin :route_csrf
+          plugin :locale_kit
+        end
+      end.not_to raise_error
+    end
+
+    it 'loads with require_csrf: false when the host vouches for its own CSRF' do
+      expect do
+        Class.new(Roda) { plugin :locale_kit, require_csrf: false }
+      end.not_to raise_error
+    end
+
+    context 'with :route_csrf loaded' do
+      let(:app) do
+        Class.new(Roda) do
+          plugin :sessions, secret: 'a' * 64
+          plugin :route_csrf
+          plugin :locale_kit
+
+          route do |r|
+            r.hash_branches
+            r.root { csrf_tag('/locale/en') }
+          end
+        end
+      end
+
+      it 'rejects a switcher POST without a token' do
+        get '/sv'
+        expect { post '/locale/en', return_to: '/' }
+          .to raise_error(Roda::RodaPlugins::RouteCsrf::InvalidToken)
+      end
+
+      it 'accepts a switcher POST with a valid token' do
+        get '/sv'
+        token = last_response.body[/value="([^"]+)"/, 1]
+
+        post '/locale/en', _csrf: token, return_to: '/users'
+        expect(last_response.status).to eq(302)
+        expect(last_response.headers['Location']).to eq('/en/users')
+      end
     end
   end
 
@@ -160,7 +214,7 @@ RSpec.describe 'Roda :locale_kit plugin' do
     let(:roda_app) do
       Class.new(Roda) do
         opts[:add_script_name] = true
-        plugin :locale_kit
+        plugin :locale_kit, require_csrf: false
         path :users, '/users'
         path :doc, '/docs', url: true
 

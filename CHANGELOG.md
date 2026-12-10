@@ -6,6 +6,13 @@ SemVer per [SemVer 2.0](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- Require Roda's `:route_csrf` plugin at load, an unprotected switcher
+  POST can pin a victim's locale from a cross-site form. Hosts with
+  their own CSRF middleware opt out via
+  `plugin :locale_kit, require_csrf: false`.
+
 ### Fixed
 
 - Mixed-case locales (`:"pt-BR"`) now match Accept-Language headers:

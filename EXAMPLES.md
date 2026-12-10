@@ -13,6 +13,8 @@ end
 ```ruby
 # app.rb
 class App < Roda
+  plugin :sessions, secret: ENV.fetch('SESSION_SECRET')
+  plugin :route_csrf
   plugin :locale_kit
 
   route do |r|

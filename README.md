@@ -44,9 +44,13 @@ The gem name carries the `roda-` prefix; the library, require path, and plugin k
 
 ```ruby
 class App < Roda
+  plugin :sessions, secret: ENV.fetch('SESSION_SECRET')
+  plugin :route_csrf
   plugin :locale_kit
 end
 ```
+
+`:sessions` and `:route_csrf` must be loaded first: the plugin refuses to load without `check_csrf!`, since an unprotected switcher POST is forgeable by any cross-site form. If other middleware handles CSRF, opt out with `plugin :locale_kit, require_csrf: false`.
 
 The plugin pulls in `:path`, `:hash_branches`, `:cookies`, and `:link_to` as dependencies. Loading the plugin twice on the same app is a no-op the second time.
 
@@ -214,7 +218,7 @@ The plugin mounts a `POST /locale/:locale` switcher via `hash_branches`. Drop th
 </nav>
 ```
 
-When Roda's `:route_csrf` plugin is loaded, the switcher route calls `check_csrf!`, so the `csrf_tag` in the form is required.
+The switcher route calls `check_csrf!`, so the `csrf_tag` in the form is required (loading `:route_csrf` is enforced at plugin load, see Installation).
 
 The route sets the cookie, then redirects to the same path under the new locale prefix. Posting to an unsupported locale returns a 404. `return_to` must be an app-relative path starting with `/`; absolute URLs or malformed values fall back to `/`, so the redirect can never leave your origin.
 

@@ -83,4 +83,10 @@ module LocaleKit
       @detector = nil
     end
   end
+
+  # Base class for all locale_kit errors.
+  class LocaleKitError < StandardError; end
+
+  # Raised at plugin load for a setup that would silently half-work.
+  class ConfigurationError < LocaleKitError; end
 end

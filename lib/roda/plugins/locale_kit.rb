@@ -13,33 +13,51 @@ class Roda
     # see README.md for the guide.
     #
     #   class App < Roda
+    #     plugin :sessions, secret: ENV.fetch('SESSION_SECRET')
+    #     plugin :route_csrf
     #     plugin :locale_kit
     #   end
+    #
+    # +:route_csrf+ (with +:sessions+) must be loaded first; without
+    # +check_csrf!+ the plugin refuses to load.  Hosts whose CSRF
+    # protection lives elsewhere load it with +require_csrf: false+.
     #
     # The switcher sets the locale cookie and redirects to +return_to+,
     # which must be an app-relative path starting with +/+ — anything else
     # (absolute URLs, non-String values, missing) falls back to +/+.
     # Unsupported locales get a 404.
     module LocaleKit
-      def self.load_dependencies(app)
+      def self.load_dependencies(app, _opts = {})
         app.plugin :path
         app.plugin :hash_branches
         app.plugin :cookies
         app.plugin :link_to
       end
 
-      def self.configure(app)
+      # Raises unless +check_csrf!+ is defined, the switcher must not
+      # accept forged cross-site posts.  +require_csrf: false+ opts out
+      # when other middleware handles CSRF.
+      def self.require_csrf!(app)
+        return if app.method_defined?(:check_csrf!) || app.private_method_defined?(:check_csrf!)
+
+        raise ::LocaleKit::ConfigurationError,
+              'locale_kit requires Roda\'s :route_csrf plugin — load `plugin :sessions, ' \
+              'secret: ...` and `plugin :route_csrf` before `plugin :locale_kit` ' \
+              '(or pass `require_csrf: false` if other middleware handles CSRF)'
+      end
+
+      def self.configure(app, opts = {})
         return if app.opts[:locale_kit]
 
         app.opts[:locale_kit] = true
+        require_csrf!(app) unless opts[:require_csrf] == false
 
         app.use ::LocaleKit::Middleware
 
         app.hash_branch('locale') do |r|
           r.post(String) do |target|
-            # Enforced only when :route_csrf is loaded; a forged POST
-            # could otherwise pin a victim's locale.
-            check_csrf! if respond_to?(:check_csrf!)
+            # respond_to? only matters under require_csrf: false
+            check_csrf! if respond_to?(:check_csrf!, true)
             target_locale = ::LocaleKit.configuration.canonical(target)
 
             if target_locale
